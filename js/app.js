@@ -15,7 +15,7 @@ import {
   versandVormerken, wartendeVersandIds,
 } from './abgleich.js';
 
-export const VERSION = '1.6.2';
+export const VERSION = '1.6.3';
 
 const ICON = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -392,10 +392,8 @@ const SEK = {
     titel: 'Kunde',
     info: () => bericht.kunde.name,
     html: () => `
-      ${kunden.length ? `<label class="feld"><span>Kunde aus der Liste wählen</span><select data-aktion="kunde-waehlen">${optionen(
-        [...kunden].sort((x, y) => x.name.localeCompare(y.name, 'de')).map((k) => [k.id, [k.name, k.plzOrt].filter(Boolean).join(' · ')]),
-        kundeZuName(bericht.kunde.name)?.id || '', `${kunden.length} Kunden …`)}</select></label>` : ''}
-      ${feld('Firma / Name', 'kunde.name', { ph: 'z. B. Schanzenbäckerei', liste: 'dl-kunden', attr: 'autocapitalize="words" autocomplete="off"' })}
+      ${feld('Firma / Name', 'kunde.name', { ph: kunden.length ? `Buchstaben tippen, ${kunden.length} Kunden` : 'z. B. Schanzenbäckerei', attr: 'autocapitalize="words" autocomplete="off"' })}
+      <div class="vorschlaege" id="kunden-vorschlaege" hidden></div>
       <div class="reihe2">${feld('Ansprechpartner', 'kunde.ansprechpartner', { attr: 'autocapitalize="words"' })}${feld('Telefon', 'kunde.telefon', { typ: 'tel' })}</div>
       ${feld('Straße, Nr.', 'kunde.strasse', { attr: 'autocapitalize="words"' })}
       ${feld('PLZ Ort', 'kunde.plzOrt', { attr: 'autocapitalize="words"' })}
@@ -407,6 +405,7 @@ const SEK = {
       })()}
       ${feld('Einsatzort / Filiale, falls abweichend', 'einsatzort', { ph: 'z. B. Filiale Brooktorkai 22, Raum' })}
       ${feld('Kostenstelle (nur wenn der Kunde eine vorgibt)', 'kostenstelle')}`,
+    nachRender: () => kundenSucheAnbinden(),
   },
   anlage: {
     titel: 'Anlage / Gerät',
@@ -634,7 +633,7 @@ function sektion(id) {
 
 function datalists() {
   const dl = (id, werte) => `<datalist id="${id}">${werte.map((w) => `<option value="${esc(w)}"></option>`).join('')}</datalist>`;
-  return dl('dl-kunden', kunden.map((k) => k.name)) + dl('dl-anlagenart', LISTEN.anlagenart) + dl('dl-km', LISTEN.kaeltemittel)
+  return dl('dl-anlagenart', LISTEN.anlagenart) + dl('dl-km', LISTEN.kaeltemittel)
     + dl('dl-einheiten', LISTEN.einheiten) + dl('dl-methode', LISTEN.dichtMethode);
 }
 
@@ -764,7 +763,10 @@ function beiEingabe(e) {
     setze(bericht, t.dataset.f, t.value);
     geaendert();
     berechnungen();
-    if (t.dataset.f === 'kunde.name' && (!e.inputType || e.inputType === 'insertReplacementText')) kundeErkennen();
+    if (t.dataset.f === 'kunde.name') {
+      kundenVorschlaege(t.value);
+      if (!e.inputType || e.inputType === 'insertReplacementText') kundeErkennen();
+    }
   } else if (t.dataset.foto) {
     const f = fotos.find((x) => x.id === t.dataset.foto);
     if (f) {
@@ -808,20 +810,6 @@ async function beiAenderung(e) {
     }
     return;
   }
-  if (a === 'kunde-waehlen') {
-    const k = kunden.find((x) => x.id === t.value);
-    if (k) {
-      bericht.kunde = { ...bericht.kunde, name: k.name };
-      for (const f of ['ansprechpartner', 'telefon', 'strasse', 'plzOrt', 'email']) bericht.kunde[f] = k[f] || '';
-      anfahrtVomKunden(k);
-      geaendert();
-      neuSektion('kunde');
-      neuSektion('anlage');
-      neuSektion('zeiten');
-      toast('Kundendaten übernommen');
-    }
-    return;
-  }
   if (a === 'anlage-waehlen') {
     const k = kundeZuName(bericht.kunde.name);
     const an = k?.anlagen?.[Number(t.value)];
@@ -841,7 +829,9 @@ async function beiKlick(e) {
   const b = e.target.closest('[data-aktion]');
   if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
   const a = b.dataset.aktion;
-  if (a === 'art') {
+  if (a === 'kunde-vorschlag') {
+    kundeUebernehmen(kunden.find((x) => x.id === b.dataset.id));
+  } else if (a === 'art') {
     const w = b.dataset.wert;
     const i = bericht.auftragsart.indexOf(w);
     if (i >= 0) bericht.auftragsart.splice(i, 1); else bericht.auftragsart.push(w);
@@ -935,6 +925,62 @@ function neueZeile(liste) {
 function kundeZuName(name) {
   const n = String(name || '').trim().toLowerCase();
   return n ? kunden.find((k) => k.name.trim().toLowerCase() === n) : null;
+}
+
+// Suche im Kundenfeld (Volkan 04.11.2026): Groß/klein und Akzente egal, also findet „sahin“ auch „Şahin“
+const suchText = (s) => String(s || '').toLocaleLowerCase('de').replace(/ß/g, 'ss').replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
+
+function kundenTreffer(eingabe) {
+  const q = suchText(eingabe).trim();
+  const worte = q.split(/\s+/);
+  const rang = (k) => {
+    const n = suchText(k.name);
+    return n.startsWith(q) ? 0 : n.split(/\s+/).some((w) => w.startsWith(worte[0])) ? 1 : 2;
+  };
+  return kunden
+    .filter((k) => {
+      const text = suchText([k.name, k.plzOrt, k.strasse, k.ansprechpartner, ...(k.standorte || []).map((s) => s.name)].join(' '));
+      return worte.every((w) => text.includes(w));
+    })
+    .sort((x, y) => rang(x) - rang(y) || x.name.localeCompare(y.name, 'de'));
+}
+
+function kundenVorschlaege(eingabe) {
+  const box = $('#kunden-vorschlaege');
+  if (!box) return;
+  const treffer = kundenTreffer(eingabe);
+  const fertig = treffer.length === 1 && treffer[0] === kundeZuName(eingabe);
+  box.hidden = !treffer.length || fertig;
+  box.innerHTML = box.hidden ? '' : treffer.map((k) => {
+    const zusatz = [k.strasse, k.plzOrt].filter(Boolean).join(', ');
+    return `<button type="button" data-aktion="kunde-vorschlag" data-id="${esc(k.id)}">${esc(k.name)}${zusatz ? `<small>${esc(zusatz)}</small>` : ''}</button>`;
+  }).join('');
+  box.scrollTop = 0;
+}
+
+function kundenSucheAnbinden() {
+  const feldName = $('[data-f="kunde.name"]');
+  const box = $('#kunden-vorschlaege');
+  if (!feldName || !box) return;
+  feldName.onfocus = () => {
+    kundenVorschlaege(feldName.value);
+    if (!box.hidden) setTimeout(() => feldName.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);   // Liste bleibt über der Tastatur
+  };
+  feldName.onblur = () => { box.hidden = true; };
+  box.onmousedown = (e) => e.preventDefault();   // Antippen darf das Feld nicht verlassen, sonst ist die Liste vor dem Klick weg
+}
+
+function kundeUebernehmen(k) {
+  if (!k) return;
+  document.activeElement?.blur();
+  bericht.kunde = { ...bericht.kunde, name: k.name };
+  for (const f of ['ansprechpartner', 'telefon', 'strasse', 'plzOrt', 'email']) bericht.kunde[f] = k[f] || '';
+  anfahrtVomKunden(k);
+  geaendert();
+  neuSektion('kunde');
+  neuSektion('anlage');
+  neuSektion('zeiten');
+  toast('Kundendaten übernommen');
 }
 
 function kundeErkennen() {

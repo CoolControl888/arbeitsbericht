@@ -121,7 +121,7 @@ def main():
         lenovo.wait_for_selector('[data-f="kunde.name"]')
         nr_lenovo = lenovo.inner_text("#kopf-titel")
         check("Lenovo-Nummer mit L", nr_lenovo == "AB-2026-L001", nr_lenovo)
-        lenovo.select_option('[data-aktion="kunde-waehlen"]', label="Abgleich Testkunde GmbH")
+        lenovo.click('[data-f="kunde.name"]'); lenovo.locator('[data-f="kunde.name"]').press_sequentially("abgleich"); lenovo.click('#kunden-vorschlaege button')
         check("Kunde vom Handy in der Auswahl", lenovo.input_value('[data-f="kunde.email"]') == "kunde@example.com")
         lenovo.fill('[data-f="arbeiten"]', "Verflüssiger gereinigt")
         check("Lenovo: Kamera-Knopf statt Dateiauswahl", lenovo.locator('[data-aktion="kamera"]').count() == 1)
