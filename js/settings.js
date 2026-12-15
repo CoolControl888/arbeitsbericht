@@ -63,8 +63,64 @@ export const STANDARD = {
     { id: 'loet', typ: 'material', bezeichnung: 'Materialien Schweißen/Löten', einheit: 'pausch.', preis: 78.5 },
     { id: 'entsorgung', typ: 'material', bezeichnung: 'Entsorgung Altgerät', einheit: 'Stk.', preis: 79 },
     { id: 'versand', typ: 'material', bezeichnung: 'Verpackung und Versand Ersatzteile', einheit: 'pausch.', preis: 17.5 },
+    // Seit 1.6.4 (Volkan 15.12.2026: „Der Punkt muss bei Anfahrt auch aufgelistet sein“): Satz der Schanzenbäckerei,
+    // Quelle FastBill-Artikel #3 und Projekte/2026-schanzenbaeckerei-herbst-rechnungen/UEBERGABE.md
+    { id: 'ib42', typ: 'anfahrt', bezeichnung: 'Fahrzeugkosten Hamburg IB (Schanzenbäckerei)', einheit: 'pausch.', preis: 42 },
+    // Alle Materialartikel aus FastBill (Export 21.10.2026, netto), Volkan 15.12.2026: „meine ganzen Materialien sehen“.
+    // Lohn- und Fahrtartikel sowie Doppelte zu den Pauschalen oben sind weggelassen.
+    ...[
+      ['3', 'Kleinmaterial', 'pausch.', 5.4],
+      ['9', 'Montagematerial für Innen- und Außengeräte (Lochschienen, Schwingungsdämpfer, Befestigungsmaterial, Verschraubungen, Gewindestangen)', 'pausch.', 69.5],
+      ['10', 'PVC-U Rohr Abflussverrohrung + diverse Formstücke', 'pausch.', 29.5],
+      ['12', 'Mantelleitung', 'm', 1.55],
+      ['13', 'Entsorgungspauschale elektronische Kleinbauteile', 'pausch.', 7],
+      ['7', 'Kältemittel Entsorgung bis 10 kg', 'pausch.', 97.5],
+      ['8', 'Kältemittel Entsorgung Übernahmeschein', 'Stk.', 10.25],
+      ['529', 'Altöl Entsorgung', 'l', 2.5],
+      ['k5', 'Kurierfahrt (Ersatzteilbesorgung)', 'pausch.', 17.5],
+      ['493', 'Kältemittel R410A je 100 g (Tagespreis prüfen)', 'Stk.', 9],
+      ['495', 'Kältemittel R404A je 100 g (Tagespreis prüfen)', 'Stk.', 10.2],
+      ['496', 'Kältemittel R134a je 100 g (Tagespreis prüfen)', 'Stk.', 6.89],
+      ['525', 'Kältemittel Propan, Mindermengenzuschlag', 'pausch.', 49],
+      ['497', 'Trockner Kältetechnik', 'Stk.', 46.83],
+      ['515', 'Danfoss Expansionsventil TEV', 'Stk.', 91.2],
+      ['522', 'Anlaufkondensator Verdichter inkl. Relais', 'Stk.', 47.6],
+      ['526', 'Anlaufkondensator Verdichter inkl. Relais, neu', 'Stk.', 72.1],
+      ['498', 'EBM Papst Lüfter groß', 'Stk.', 54.7],
+      // 106,15 statt FastBill 85,15: Rg 12114887 Brooktorkai, 85,15 war Volkan zu günstig (UEBERGABE Schanzenbäckerei)
+      ['499', 'Lüftermotor 18/26-25 YZ25-40 (25 W)', 'Stk.', 106.15],
+      ['10002', 'Kühlstellenregler elektronisch 71×29 mm', 'Stk.', 91.5],
+      ['512', 'NTC-Fühler 1,5 m', 'Stk.', 19.08],
+      ['513', 'NTC-Fühler 3 m', 'Stk.', 26.19],
+      ['514', 'NTC-Fühler 6 m', 'Stk.', 32.07],
+      ['516', 'Gastro-Wippschalter 2-polig 230 V', 'Stk.', 19.2],
+      ['550', 'Heizstab 900 mm', 'Stk.', 109],
+      ['523', 'Hochtemperaturschlauch inkl. integrierter Heizung 230 V 50 W', 'Stk.', 79.16],
+      ['524', 'Ablaufschlauch universal', 'Stk.', 18.72],
+      ['517', 'Kupferrohr biegsam R220', 'm', 11.7],
+      ['600', 'Armaflex-Isolierung schwer entflammbar Kältetechnik', 'm', 15.18],
+      ['601', 'Armaflex Isolierband + Kleber', 'pausch.', 7.8],
+      ['520', 'Stickstoffeinsatz, Druckprobe (10 l)', 'pausch.', 126],
+      ['501', 'Verdampfer-Reiniger RTU', 'Stk.', 18.16],
+      ['502', 'Wärmetauscher-Reiniger', 'Stk.', 17.4],
+      ['503', 'Verdampfer-Reiniger + Desinfektion Schaum', 'Stk.', 20.01],
+      ['531', 'Lecksuchspray Plus', 'Stk.', 9.98],
+      ['530', 'Loctite 586', 'Stk.', 7],
+      ['532', 'Bremsenreiniger', 'Stk.', 4.25],
+      ['700', 'Liebherr Original-Filtertaschen', 'Stk.', 49.43],
+      // Schanzenbäckerei Rg 12125287 (EK Weill & Reineke 35,40)
+      ['dicht', 'Kühltischdichtung nach Maß', 'Stk.', 56.6],
+      ['507', 'NK-Kühlhaustür Drehtür 70–100 cm', 'Stk.', 800],
+      ['508', 'TK-Kühlhaustür Drehtür inkl. Heizelement 70–100 cm', 'Stk.', 900],
+      ['504', 'Sandwichpaneele, Transport, Zuschnitt, Verlegung (neu)', 'm²', 47.6],
+      ['505', 'Sandwichpaneele 2. Wahl, Transport, Zuschnitt, Verlegung (B-Ware)', 'm²', 37.6],
+    ].map(([nr, bezeichnung, einheit, preis]) => ({ id: `fb-${nr}`, typ: 'material', bezeichnung, einheit, preis })),
   ],
 };
+
+// Katalog-Stand: Wird er erhöht, bekommen Geräte mit gespeichertem Katalog die neuen Positionen dazu
+// (nur fehlende ids, eigene Preise und Änderungen bleiben). Später gelöschte Positionen kommen nicht wieder.
+const KATALOG_STAND = 2;
 
 export const LISTEN = {
   // Personen in den Zeiten: jede Person eigene Zeilen, damit klar ist, wie viele vor Ort waren
@@ -115,7 +171,14 @@ const SCHLUESSEL = 'einstellungen';
 
 export async function ladeEinstellungen() {
   const gespeichert = (await db.get('einstellungen', SCHLUESSEL)) || {};
-  return { ...structuredClone(STANDARD), ...gespeichert };
+  const e = { ...structuredClone(STANDARD), ...gespeichert };
+  if ((e.katalogStand || 1) < KATALOG_STAND) {
+    const da = new Set((e.katalog || []).map((k) => k.id));
+    e.katalog = [...(e.katalog || []), ...structuredClone(STANDARD.katalog).filter((k) => !da.has(k.id))];
+    e.katalogStand = KATALOG_STAND;
+    await speichereEinstellungen(e);
+  }
+  return e;
 }
 
 // mitZeit: false bei reinen Gerätewerten (Nummernzähler), damit der Abgleich die Einstellungen

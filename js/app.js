@@ -15,7 +15,7 @@ import {
   versandVormerken, wartendeVersandIds,
 } from './abgleich.js';
 
-export const VERSION = '1.6.3';
+export const VERSION = '1.6.4';
 
 const ICON = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -525,7 +525,7 @@ const SEK = {
         </div>`).join('')}
       <div class="knopfreihe">
         <button type="button" class="btn klein" data-aktion="neu" data-liste="material">${ICON.plus} Material</button>
-        <select data-aktion="katalog" data-liste="material" aria-label="Aus Katalog">${optionen(katalogNach('material').map((k) => [k.id, k.bezeichnung]), '', '+ aus Katalog …')}</select>
+        <select data-aktion="katalog" data-liste="material" aria-label="Aus Katalog">${optionen(katalogNach('material').slice().sort((x, y) => x.bezeichnung.localeCompare(y.bezeichnung, 'de')).map((k) => [k.id, `${k.bezeichnung}${k.preis === null || k.preis === undefined ? '' : ` · ${zahl(k.preis, 2)} €/${k.einheit}`}`]), '', `+ aus Katalog (${katalogNach('material').length} Artikel) …`)}</select>
       </div>
       <p class="hinweis-klein">Der Preis erscheint nicht im Bericht für den Kunden, nur im Rechnungsvorschlag.</p>`,
   },
@@ -1320,7 +1320,7 @@ async function senden() {
       <div class="wahl">
         <button type="button" class="btn ${bericht.geteiltKunde || vorgemerkt ? '' : 'primaer'}" data-k="kunde">${ICON.kunde}<span>Kopie per Mail an den Kunden${bericht.geteiltKunde ? ' ✓' : ''}<small>${mail ? esc(mail) : 'E-Mail-Adresse wird abgefragt'} · nur PDF${kundeInfo}${ueberPc ? ' · geht vom PC über info@ raus, auch wenn du gerade offline bist' : ''}</small></span></button>
         ${ueberPc ? `<button type="button" class="btn" data-k="kunde-selbst">${ICON.senden}<span>Kopie selbst mit der Mail-App senden<small>Teilen-Menü wie bisher</small></span></button>` : ''}
-        <button type="button" class="btn" data-k="buero">${ICON.buero}<span>Ins Büro<small>PDF + Rechnungsdaten · in Drive ablegen oder an info@ mailen</small></span></button>
+        <button type="button" class="btn" data-k="buero">${ICON.buero}<span>Ins Büro${bericht.bueroAngefordert || bericht.geteiltBuero ? ' ✓' : ''}<small>${ueberPc ? (bericht.bueroAngefordert || bericht.geteiltBuero ? 'ist schon unterwegs ins Büro, nichts weiter zu tun' : 'geht automatisch über den PC, nichts auswählen') : 'kein Abgleich verbunden: PDF + Rechnungsdaten über das Teilen-Menü'}</small></span></button>
         <button type="button" class="btn" data-k="laden">${ICON.laden}<span>PDF auf dem Handy speichern<small>${esc(p.name)}</small></span></button>
       </div>
       <div class="dlg-knoepfe"><button type="button" class="btn" data-k="zu">Schließen</button></div>
@@ -1335,6 +1335,20 @@ async function senden() {
   } else if (wahl === 'buero') {
     if (!bericht.geteiltKunde && bericht.versandKunde?.status !== 'wartet' && await bestaetigen('Der Kunde hat noch keine Kopie. Zuerst die Kopie per Mail an den Kunden senden?', 'Erst an den Kunden', 'Nur ins Büro')) {
       await kundeSenden(p);
+    }
+    // Volkan 15.12.2026: „ins Büro“ ohne Mail-Adresse oder Drive-Ordner auswählen. Mit Abgleich geht der Bericht
+    // wie nach der Unterschrift über den Drive-Briefkasten an den PC, das Büro-Fenster rechnet die Rechnungsdaten selbst.
+    if (ueberPc) {
+      if (bericht.bueroAngefordert || bericht.geteiltBuero) { toast(`Bericht ${bericht.nr} ist schon unterwegs ins Büro.`); berechnungen(); return; }
+      if (await bueroKopieVormerken()) {
+        bericht.bueroAngefordert = bericht.bueroAngefordert || new Date().toISOString();
+        bericht.geteiltBuero = new Date().toISOString();
+        await speichernJetzt();
+        abgleichJetzt();
+        toast(`Bericht ${bericht.nr} geht automatisch ins Büro.`);
+      }
+      berechnungen();
+      return;
     }
     const pos = positionen(bericht, einst);
     const daten = rechnungsdaten(bericht, einst, pos, s);
